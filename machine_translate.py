@@ -2,7 +2,7 @@ from __future__ import annotations
 
 
 class MachineTranslator:
-    """Traduction via service en ligne style Google Translate."""
+    """Online translation via a Google Translate-style service (deep-translator)."""
 
     def __init__(self, source_lang: str = "ja", target_lang: str = "en"):
         self.source_lang = source_lang

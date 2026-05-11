@@ -7,7 +7,7 @@ from machine_translate import MachineTranslator
 
 
 class OfflineTranslator(Protocol):
-    """Import léger (ex. app_lite sans hors ligne)."""
+    """Lightweight import boundary (e.g. app_lite without offline MT)."""
 
     def maybe_unload(self) -> None: ...
 
@@ -24,7 +24,7 @@ class TranslationOutcome:
 
 class TranslateService:
     """
-    Routage: hors ligne CTranslate2, en ligne (deep-translator), both ou both_online_first (PlayTranslate-like).
+    Routes: offline CTranslate2, online (deep-translator), both, or both_online_first (PlayTranslate-like).
     """
 
     def __init__(

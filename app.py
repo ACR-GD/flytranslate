@@ -103,42 +103,43 @@ def main() -> None:
     if permission_ok:
         if backend == "offline" and offline_mt is None:
             overlay.set_text(
-                "Traduction hors ligne impossible.\n\n"
+                "Offline translation is not available.\n\n"
                 "1) pip install ctranslate2 tokenizers huggingface_hub\n"
-                "2) Convertir le modèle OPUS vers CT2, ex. :\n"
+                "2) Convert an OPUS model to CT2, for example:\n"
                 "   ct2-transformers-converter --model Helsinki-NLP/opus-mt-ja-en \\\n"
                 f"     --output_dir {ct2_path} --quantization int8\n"
                 f"\nctranslate2: {ct2_err}\n"
-                f"Dossier attendu: {ct2_path} (model.bin)\n\n"
-                "Ou passe translation_backend à « online » / « both_online_first » "
-                "pour n’utiliser que la traduction réseau."
+                f"Expected folder: {ct2_path} (with model.bin)\n\n"
+                "Or set translation_backend to \"online\" or \"both_online_first\" "
+                "to use network translation only."
             )
         elif backend == "both" and offline_mt is None:
             overlay.set_text(
-                "Pas de moteur hors ligne (CT2).\n"
-                "Traduction en ligne uniquement.\n\n"
+                "No offline engine (CT2).\n"
+                "Using online translation only.\n\n"
                 f"ctranslate2: {ct2_err}\n"
-                f"Modèle CT2: {ct2_path}"
+                f"CT2 model folder: {ct2_path}"
             )
         else:
             if offline_mt is not None and cfg.offline_preload_at_startup:
                 if backend == "both_online_first":
                     overlay.set_text(
-                        "FlyTranslate (réseau d’abord, repli CTranslate2).\n"
-                        "Chargement du modèle hors ligne en arrière-plan.\n"
-                        "Jouez un dialogue dans la zone de capture."
+                        "FlyTranslate (online first, CTranslate2 fallback).\n"
+                        "Loading offline model in the background.\n"
+                        "Show dialogue inside the capture region."
                     )
                 else:
                     overlay.set_text(
-                        "FlyTranslate (CTranslate2 hors ligne).\n"
-                        "Chargement en arrière-plan.\n"
-                        "Premier lancement : tokenizer Hub possible ; puis uniquement local si cache."
+                        "FlyTranslate (CTranslate2 offline).\n"
+                        "Loading in the background.\n"
+                        "First run: Hub tokenizer download possible; later runs use local cache."
                     )
             else:
                 overlay.set_text(
-                    "FlyTranslate démarrage… en attente de texte.\n\n"
-                    "Réglages → Confidentialité → Enregistrement de l’écran : activer FlyTranslate.\n"
-                    "Vérifiez la zone de capture sur le dialogue."
+                    "FlyTranslate starting... waiting for text.\n\n"
+                    "System Settings > Privacy & Security > Screen & System Audio Recording:\n"
+                    "enable FlyTranslate.\n"
+                    "Check that the capture region covers the dialogue."
                 )
     else:
         overlay.set_text(permission_msg)
@@ -194,8 +195,8 @@ def main() -> None:
             offline_mt.warmup()
             if offline_mt.load_error is None:
                 overlay.set_text(
-                    "FlyTranslate prêt (CTranslate2 hors ligne).\n"
-                    "En attente de japonais dans la zone de capture."
+                    "FlyTranslate ready (CTranslate2 offline).\n"
+                    "Waiting for Japanese text in the capture region."
                 )
 
         threading.Thread(target=_preload_offline, daemon=True).start()

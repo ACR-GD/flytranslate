@@ -25,7 +25,7 @@ class OcrEngine:
         if ocrmac is None:
             return ""
 
-        # ocrmac attend un chemin ou un objet PIL.Image.
+        # ocrmac accepts a filesystem path or a PIL.Image object.
         pil_image = image.convert("RGB")
         annotations = self._recognize_with_fallbacks(pil_image)
         if self.font_boost and not self._annotations_meaningful(annotations):
@@ -82,10 +82,10 @@ class OcrEngine:
     @staticmethod
     def _font_boost_preprocess(image: Image.Image) -> Image.Image:
         """
-        Pre-traitement OCR leger pour polices JRPG:
-        - upscale x2
-        - contraste/luminosite
-        - accentuation
+        Light OCR preprocessing for JRPG fonts:
+        - 2x upscale
+        - contrast / brightness
+        - sharpen
         """
         gray = ImageOps.grayscale(image)
         upscaled = gray.resize(

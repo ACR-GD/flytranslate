@@ -49,8 +49,8 @@ class OverlayWindow(QWidget):
 
     def place_away_from_capture(self, x: int, y: int, width: int, height: int) -> None:
         """
-        Positionne l'overlay hors de la zone OCR pour eviter l'auto-capture.
-        Priorite: en dessous de la capture, sinon au-dessus.
+        Place the overlay away from the OCR region to avoid self-capture.
+        Prefer below the capture region; otherwise above.
         """
         app = QApplication.instance()
         if app is None:

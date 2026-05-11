@@ -10,7 +10,7 @@ def ensure_screen_recording_permission() -> tuple[bool, str]:
     try:
         import Quartz
     except Exception:
-        # Si API indisponible, on ne bloque pas.
+        # If Quartz is unavailable, do not block startup.
         return True, ""
 
     try:
@@ -18,7 +18,7 @@ def ensure_screen_recording_permission() -> tuple[bool, str]:
         if preflight:
             return True, ""
 
-        # Ouvre le prompt systeme si possible.
+        # May open the system permission prompt.
         granted_now = bool(Quartz.CGRequestScreenCaptureAccess())
         if granted_now:
             return True, ""

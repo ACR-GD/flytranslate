@@ -47,7 +47,9 @@ class CalibrationWindow(QWidget):
 
     def _refresh_info(self) -> None:
         g = self.geometry()
-        self.info.setText(f"{self._instructions()}\nZone: x={g.x()} y={g.y()} w={g.width()} h={g.height()}")
+        self.info.setText(
+            f"{self._instructions()}\nRegion: x={g.x()} y={g.y()} w={g.width()} h={g.height()}"
+        )
 
     def paintEvent(self, _event) -> None:
         painter = QPainter(self)
@@ -56,7 +58,7 @@ class CalibrationWindow(QWidget):
         pen = QPen(QColor(30, 144, 255, 220), 3)
         painter.setPen(pen)
         painter.drawRect(self.rect().adjusted(1, 1, -2, -2))
-        # Poignee de resize
+        # Resize handle
         painter.fillRect(
             QRect(
                 self.width() - self._resize_margin,

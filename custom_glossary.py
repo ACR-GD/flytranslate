@@ -5,8 +5,8 @@ from pathlib import Path
 
 class CustomGlossary:
     """
-    Glossaire local editable pour noms propres / titres de jeux.
-    Format TSV: terme_jp<TAB>traduction_fr
+    Local editable glossary for proper names / game titles.
+    TSV format: japanese_term<TAB>translation
     """
 
     def __init__(self, path: Path):

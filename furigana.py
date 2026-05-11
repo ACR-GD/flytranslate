@@ -19,8 +19,7 @@ class FuriganaEngine:
         try:
             self._tagger = fugashi.Tagger()
         except Exception:
-            # En binaire packagé, MeCab peut etre absent.
-            # On degrade proprement sans faire planter l'app.
+            # In packaged binaries MeCab may be missing; degrade gracefully.
             self._tagger = None
 
     @property
@@ -29,8 +28,8 @@ class FuriganaEngine:
 
     def annotate_inline(self, text: str) -> str:
         """
-        Retourne une annotation simple style 漢字(かんじ).
-        Si fugashi indisponible, renvoie une chaine vide.
+        Simple inline annotation like 漢字(かんじ).
+        Returns empty string if fugashi is unavailable.
         """
         if self._tagger is None:
             return ""
@@ -47,7 +46,7 @@ class FuriganaEngine:
 
     @staticmethod
     def _extract_reading(token) -> str:
-        # Selon dict utilise, la lecture peut exister sous plusieurs noms.
+        # Depending on the dictionary build, reading may use different feature keys.
         for attr in ("reading", "pron", "kana"):
             value = getattr(token.feature, attr, None)
             if isinstance(value, str) and value:

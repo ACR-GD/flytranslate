@@ -38,22 +38,22 @@ class AppConfig:
     enable_furigana: bool = True
     # If True: JMdict lookup (word glosses, not full-sentence translation).
     use_dictionary: bool = False
-    # Comme PlayTranslate (Android) : qualité via MT en ligne en priorité ; hors ligne = CTranslate2 léger (pas PyTorch).
-    # "both" = hors ligne puis en ligne ; "both_online_first" = en ligne puis hors ligne (défaut).
-    # Valeurs : "offline" | "online" | "both" | "both_online_first"
+    # PlayTranslate-like: prefer online MT for quality; offline = lightweight CTranslate2 (no PyTorch).
+    # "both" = offline then online; "both_online_first" = online then offline (default).
+    # Values: "offline" | "online" | "both" | "both_online_first"
     translation_backend: str = "both_online_first"
-    # Répertoire avec model.bin (ct2-transformers-converter --model … --output_dir …).
+    # Folder containing model.bin (from ct2-transformers-converter --model ... --output_dir ...).
     offline_ct2_model_dir: Path = Path("models/opus-mt-ja-en-ct2")
-    # Téléchargement du seul tokenizer.json si absent du dossier ci-dessus (même id que le modèle HF converti).
+    # Hugging Face repo id for tokenizer.json when not shipped inside the CT2 folder (same id as converted HF model).
     offline_ct2_tokenizer_hub_id: str = "Helsinki-NLP/opus-mt-ja-en"
     offline_ct2_device: str = "auto"
     offline_ct2_compute_type: str = "auto"
-    # Troncature entrée (tokens).
+    # Input truncation (tokens).
     offline_max_input_tokens: int = 192
-    # Précharge CT2 au démarrage (thread) pour éviter la latence au premier dialogue.
+    # Preload CT2 on startup (background thread) to reduce first-line latency.
     offline_preload_at_startup: bool = True
-    # True = pas d’appel réseau Hub (tokenizer obligatoire dans offline_ct2_model_dir).
-    # False = peut télécharger tokenizer.json une fois depuis le Hub puis cache local.
+    # True = no Hub network (tokenizer files must live under offline_ct2_model_dir).
+    # False = may download tokenizer.json once from the Hub, then use local cache.
     offline_hf_local_files_only: bool = False
     # Online mode (deep-translator) when backend is online or both.
     translation_source_lang: str = "ja"

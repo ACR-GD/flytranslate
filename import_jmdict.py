@@ -8,20 +8,20 @@ from pathlib import Path
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Convertit JMdict XML en base SQLite compatible FlyTranslate."
+        description="Convert JMdict XML to a FlyTranslate-compatible SQLite database."
     )
-    parser.add_argument("xml_path", type=Path, help="Chemin vers JMdict XML")
+    parser.add_argument("xml_path", type=Path, help="Path to JMdict XML")
     parser.add_argument(
         "--output",
         type=Path,
         default=Path("db/jmdict.db"),
-        help="Chemin de sortie SQLite (defaut: db/jmdict.db)",
+        help="Output SQLite path (default: db/jmdict.db)",
     )
     parser.add_argument(
         "--limit",
         type=int,
         default=0,
-        help="Nombre max d'entrees a importer (0 = tout)",
+        help="Max entries to import (0 = all)",
     )
     return parser.parse_args()
 
@@ -33,7 +33,7 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         CREATE TABLE entries (
             term TEXT NOT NULL,
             reading TEXT,
-            gloss_fr TEXT NOT NULL
+            gloss TEXT NOT NULL
         );
         CREATE INDEX idx_entries_term ON entries(term);
         CREATE INDEX idx_entries_reading ON entries(reading);
@@ -50,7 +50,7 @@ def get_first_text(parent: ET.Element, path: str) -> str | None:
 
 
 def iter_rows(xml_path: Path):
-    # Strategie streaming pour eviter de charger tout le XML en memoire.
+    # Streaming parse to avoid loading the entire XML into memory.
     context = ET.iterparse(xml_path, events=("end",))
     for _, elem in context:
         if elem.tag != "entry":
@@ -87,11 +87,11 @@ def import_xml_to_sqlite(xml_path: Path, output_db: Path, limit: int = 0) -> int
         batch: list[tuple[str, str | None, str]] = []
         imported = 0
 
-        for term, reading, gloss_fr in iter_rows(xml_path):
-            batch.append((term, reading, gloss_fr))
+        for term, reading, gloss in iter_rows(xml_path):
+            batch.append((term, reading, gloss))
             if len(batch) >= 1000:
                 conn.executemany(
-                    "INSERT INTO entries(term, reading, gloss_fr) VALUES (?, ?, ?)",
+                    "INSERT INTO entries(term, reading, gloss) VALUES (?, ?, ?)",
                     batch,
                 )
                 conn.commit()
@@ -104,7 +104,7 @@ def import_xml_to_sqlite(xml_path: Path, output_db: Path, limit: int = 0) -> int
             if limit and imported + len(batch) >= limit:
                 remaining = limit - imported
                 conn.executemany(
-                    "INSERT INTO entries(term, reading, gloss_fr) VALUES (?, ?, ?)",
+                    "INSERT INTO entries(term, reading, gloss) VALUES (?, ?, ?)",
                     batch[:remaining],
                 )
                 conn.commit()
@@ -112,7 +112,7 @@ def import_xml_to_sqlite(xml_path: Path, output_db: Path, limit: int = 0) -> int
 
         if batch:
             conn.executemany(
-                "INSERT INTO entries(term, reading, gloss_fr) VALUES (?, ?, ?)", batch
+                "INSERT INTO entries(term, reading, gloss) VALUES (?, ?, ?)", batch
             )
             conn.commit()
             imported += len(batch)
@@ -124,9 +124,8 @@ def import_xml_to_sqlite(xml_path: Path, output_db: Path, limit: int = 0) -> int
 def main() -> None:
     args = parse_args()
     count = import_xml_to_sqlite(args.xml_path, args.output, args.limit)
-    print(f"Import termine: {count} entrees -> {args.output}")
+    print(f"Import finished: {count} entries -> {args.output}")
 
 
 if __name__ == "__main__":
     main()
-

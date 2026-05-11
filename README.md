@@ -1,140 +1,143 @@
 # FlyTranslate
 
-**FlyTranslate** lit une zone de l’écran sur macOS, reconnaît le **japonais** (OCR), et affiche une **traduction** en surimpression — utile pour les jeux et visual novels en fenêtre ou plein écran.
+**Author:** [Antoine Clerc-Renaud](https://github.com/ACR-GD)  
+**Repository:** [github.com/ACR-GD/flytranslate](https://github.com/ACR-GD/flytranslate)
 
-| Mode | Rôle |
-|------|------|
-| **En ligne** | Traduction via Internet (service utilisé par [deep-translator](https://github.com/nidhaloff/deep-translator)). |
-| **Hors ligne** | Modèle **CTranslate2** local (pas de PyTorch), après conversion une fois sur votre machine. |
-| **Combiné** (défaut) | **Réseau d’abord**, puis repli hors ligne si la traduction en ligne échoue (comportement proche d’une cascade « qualité en ligne → local »). |
+**FlyTranslate** captures a region of the screen on macOS, runs **Japanese** OCR, and shows a **translation** overlay — useful for windowed or fullscreen games and visual novels.
 
-> **Avertissement** : outil expérimental. Respectez les conditions d’usage des services de traduction et les droits des contenus que vous capturez.
+| Mode | What it does |
+|------|----------------|
+| **Online** | Translation over the Internet (via [deep-translator](https://github.com/nidhaloff/deep-translator), Google-style). |
+| **Offline** | Local **CTranslate2** model (no PyTorch), after a one-time conversion on your machine. |
+| **Combined** (default) | **Online first**, then **offline** if online translation fails (similar to a “quality online → local fallback” cascade). |
 
-## Prérequis
+> **Disclaimer**: experimental tool. Follow the terms of the translation services you use and respect the rights of the content you capture.
 
-- **macOS** récent (testé en pratique sur des versions Apple Silicon / Intel avec Python 3.9+).
-- **Python 3.9 ou plus** ([python.org](https://www.python.org/downloads/) ou gestionnaire de versions).
-- **Connexion Internet** pour la traduction en ligne et, la première fois, pour télécharger le tokenizer Hugging Face si besoin.
+## Requirements
 
-## Installation (depuis les sources)
+- Recent **macOS** (tested in practice on Apple Silicon / Intel with Python 3.9+).
+- **Python 3.9+** ([python.org](https://www.python.org/downloads/) or a version manager).
+- **Internet** for online translation and, the first time, to download the Hugging Face tokenizer if it is not bundled with your CT2 folder.
 
-1. **Cloner** le dépôt ou télécharger l’archive, puis ouvrir un terminal dans le dossier du projet.
+## Install (from source)
 
-2. **Créer un environnement virtuel** (recommandé) :
+1. **Clone** the repository or download the archive, then open a terminal in the project folder.
+
+2. **Create a virtual environment** (recommended):
 
    ```bash
    python3 -m venv .venv
    source .venv/bin/activate
    ```
 
-3. **Installer les dépendances** :
+3. **Install dependencies**:
 
    ```bash
    pip install --upgrade pip
    pip install -r requirements.txt
    ```
 
-4. **Autoriser l’enregistrement de l’écran** pour le terminal ou pour l’app que vous lancez :  
-   **Réglages système → Confidentialité et sécurité → Enregistrement de l’écran** — activez **Terminal** (ou **Python**, ou **FlyTranslate** si vous utilisez le `.app`).
+4. **Screen Recording**: allow the app you use to run FlyTranslate:  
+   **System Settings → Privacy & Security → Screen & System Audio Recording** — enable **Terminal** (or **Python**, or **FlyTranslate** if you use the `.app` bundle).
 
-## Lancer l’application
+## Run
 
 ```bash
 source .venv/bin/activate
 python app.py
 ```
 
-Une fenêtre d’aide / d’état s’affiche : placez le dialogue du jeu dans la **zone de capture** (réglable, voir plus bas).
+A status / help window appears: keep game dialogue inside the **capture region** (see calibration below).
 
-### Version « légère » (traduction en ligne uniquement)
+### Lite build (online translation only)
 
-Moins de dépendances, pas de CTranslate2 :
+Fewer dependencies, no CTranslate2:
 
 ```bash
 pip install -r requirements-lite.txt
 python app_lite.py
 ```
 
-## Choisir le mode de traduction
+## Translation modes
 
-Ouvrez **`config.py`** et modifiez **`translation_backend`** :
+Edit **`config.py`** and set **`translation_backend`**:
 
-| Valeur | Comportement |
-|--------|----------------|
-| `both_online_first` | **Défaut** : en ligne d’abord, puis hors ligne si échec. |
-| `online` | Uniquement en ligne. |
-| `offline` | Uniquement CTranslate2 (modèle local obligatoire). |
-| `both` | Hors ligne d’abord, puis en ligne si besoin. |
+| Value | Behavior |
+|-------|----------|
+| `both_online_first` | **Default**: online first, offline on failure. |
+| `online` | Online only. |
+| `offline` | CTranslate2 only (local model required). |
+| `both` | Offline first, then online if needed. |
 
-Les langues source / cible se règlent avec **`translation_source_lang`** et **`translation_target_lang`**.
+Source / target languages: **`translation_source_lang`** and **`translation_target_lang`**.
 
-## Traduction hors ligne (CTranslate2)
+## Offline translation (CTranslate2)
 
-1. Toujours dans le venv, installez l’outil de conversion si ce n’est pas déjà fait (souvent fourni avec `ctranslate2`) :
+1. In your venv, ensure the converter is available (usually ships with `ctranslate2`):
 
    ```bash
    pip install ctranslate2
    ```
 
-2. **Convertir** un modèle compatible (exemple ja → en) vers un dossier local :
+2. **Convert** a compatible model (example ja → en) into a local folder:
 
    ```bash
    ct2-transformers-converter --model Helsinki-NLP/opus-mt-ja-en \
      --output_dir models/opus-mt-ja-en-ct2 --quantization int8
    ```
 
-3. Vérifiez que le dossier contient au minimum **`model.bin`**. En principe **`tokenizer.json`** est aussi copié ; sinon, au premier lancement l’application peut le **télécharger** depuis le Hub (réseau requis une fois), sauf si vous mettez **`offline_hf_local_files_only = True`** dans `config.py` (dans ce cas, placez aussi `tokenizer.json` dans le même dossier).
+3. The folder must contain at least **`model.bin`**. Normally **`tokenizer.json`** is copied too; otherwise the app may **download** it from the Hub once (network required), unless **`offline_hf_local_files_only = True`** in `config.py` — then place **`tokenizer.json`** in the same folder yourself.
 
-4. Adaptez si besoin **`offline_ct2_model_dir`** dans `config.py` pour pointer vers ce dossier.
+4. Point **`offline_ct2_model_dir`** in `config.py` at that folder if needed.
 
-## Calibrer la zone de capture
+## Calibrate the capture region
 
 ```bash
 source .venv/bin/activate
 python calibrate_capture.py
 ```
 
-- Déplacez et redimensionnez le cadre sur la zone de texte du jeu.  
-- **Entrée** : enregistrer dans `capture_region.json`.  
-- **Échap** : quitter sans enregistrer.
+- Drag and resize the frame over the game's text area.  
+- **Enter**: save to `capture_region.json`.  
+- **Esc**: quit without saving.
 
-## Dictionnaire JMdict (optionnel)
+## Optional JMdict dictionary
 
-Pour des glosses par mot (et non une traduction de phrase complète), vous pouvez activer **`use_dictionary`** dans `config.py` et fournir une base SQLite (voir `import_jmdict.py` et le schéma attendu dans le script). Les fichiers **`db/*.db`** et grosses sources XML ne sont **pas** versionnés sur GitHub : à générer en local.
+For word-level glosses (not full-sentence translation), enable **`use_dictionary`** in `config.py` and provide a SQLite database (see `import_jmdict.py` and the expected schema: column **`gloss`**). Older imports used **`gloss_fr`**; re-run the importer or migrate the column. Large **`db/*.db`** files and XML dumps are **not** committed to GitHub — build them locally.
 
-## Glossaire personnalisé
+## Custom glossary
 
-Éditez **`data/custom_terms.tsv`** (une ligne : `terme<TAB>traduction`).
+Edit **`data/custom_terms.tsv`** (one line: `japanese_term<TAB>translation`).
 
-## Construire les applications macOS (.app)
+## Build macOS apps (.app)
 
-Pour développeurs ou testeurs disposant déjà du venv avec les bons paquets :
+For developers who already have the correct packages in their venv:
 
 ```bash
 source .venv/bin/activate
 ./build_macos_app.sh
 ```
 
-Résultat typique dans **`dist/`** :
+Typical output under **`dist/`**:
 
-- `FlyTranslate.app` — application complète (selon `config.py`).  
-- `FlyTranslateLite.app` — en ligne uniquement.  
-- `FlyTranslateCalib.app` — outil de calibration.
+- `FlyTranslate.app` — full app (behavior from `config.py`).  
+- `FlyTranslateLite.app` — online only.  
+- `FlyTranslateCalib.app` — calibration helper.
 
-Les dossiers **`build/`** et **`dist/`** ne sont pas poussés sur GitHub (voir `.gitignore`).
+The **`build/`** and **`dist/`** folders are not pushed to GitHub (see `.gitignore`).
 
-## Dépannage rapide
+## Troubleshooting
 
-- **Écran noir / pas de texte** : vérifiez l’autorisation **Enregistrement de l’écran** et que la zone de capture couvre bien le texte japonais.  
-- **Hors ligne ne démarre pas** : présence de `model.bin`, installation `ctranslate2` + `tokenizers` + `huggingface_hub`, chemins dans `config.py`.  
-- **Pas assez de RAM** : `low_memory_mode`, réduire `offline_max_input_tokens`, augmenter `offline_unload_after_s`.
+- **Black capture / no text**: check **Screen Recording** permission and that the capture box covers the Japanese dialogue.  
+- **Offline fails**: check `model.bin`, install `ctranslate2` + `tokenizers` + `huggingface_hub`, verify paths in `config.py`.  
+- **Low RAM**: use `low_memory_mode`, lower `offline_max_input_tokens`, raise `offline_unload_after_s`.
 
-## Licence
+## License
 
-Ce projet est sous **licence MIT** — voir le fichier [`LICENSE`](LICENSE).
+This project is under the **MIT License** — see [`LICENSE`](LICENSE).
 
-Les dépendances (PyQt6, ocrmac, CTranslate2, etc.) restent soumises à **leurs** licences respectives.
+Third-party dependencies (PyQt6, ocrmac, CTranslate2, etc.) remain under **their** respective licenses.
 
-## Contribution
+## Contributing
 
-Les retours (issues) et les correctifs (pull requests) sont les bienvenus. Ne commitez pas de gros binaires (modèles, bases JMdict, builds) : le fichier **`.gitignore`** est prévu pour cela.
+Issues and pull requests are welcome. Do not commit large binaries (models, JMdict databases, build artifacts): **`.gitignore`** is set up for that.

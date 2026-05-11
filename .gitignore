@@ -1,7 +1,7 @@
-# Référence locale (clone Android), non nécessaire au dépôt
+# Local reference clone (Android), not part of this repo
 _playtranslate_upstream/
 
-# Environnements Python
+# Python environments
 .venv/
 .venv-lite/
 venv/
@@ -34,11 +34,11 @@ build/
 dist/
 *.spec.bak
 
-# Modèles CTranslate2 / poids (générés localement, volumineux)
+# CTranslate2 weights (generated locally, large)
 models/*
 !models/.gitkeep
 
-# Bases et données lourdes (générées ou téléchargées par l’utilisateur)
+# Heavy / user-generated data
 db/*.db
 db/*.sqlite
 !db/.gitkeep
@@ -47,11 +47,11 @@ data/*.gz
 JMdict*.gz
 JMdict*.xml
 
-# Fichiers utilisateur / machine
+# User / machine-specific files
 capture_region.json
 *.log
 
-# Caches Hugging Face / téléchargements (optionnel si présent à la racine du projet)
+# Hugging Face cache (optional if present at project root)
 .cache/
 
 # IDE & OS
@@ -62,5 +62,5 @@ capture_region.json
 *.swo
 *~
 
-# Cursor / outils locaux
+# Cursor / local tooling
 .cursor/

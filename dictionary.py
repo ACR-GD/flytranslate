@@ -10,14 +10,15 @@ from pathlib import Path
 class DictionaryEntry:
     term: str
     reading: str | None
-    gloss_fr: str
+    gloss: str
 
 
 class DictionaryLookup:
     """
-    Lookup SQLite minimal pour un dictionnaire de type JMdict.
-    Le schéma attendu par défaut:
-      entries(term TEXT, reading TEXT, gloss_fr TEXT)
+    Minimal SQLite lookup for a JMdict-style dictionary.
+
+    Expected schema:
+      entries(term TEXT, reading TEXT, gloss TEXT)
     """
 
     def __init__(self, db_path: Path):
@@ -28,7 +29,7 @@ class DictionaryLookup:
     def connect(self) -> None:
         if not self.db_path.exists():
             raise FileNotFoundError(f"Database not found: {self.db_path}")
-        # Le lookup est appele depuis un thread worker.
+        # Lookup runs from a worker thread.
         self.conn = sqlite3.connect(self.db_path, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
 
@@ -42,7 +43,7 @@ class DictionaryLookup:
             raise RuntimeError("Dictionary not connected")
 
         query = """
-            SELECT term, reading, gloss_fr
+            SELECT term, reading, gloss
             FROM entries
             WHERE term = ?
                OR reading = ?
@@ -56,8 +57,7 @@ class DictionaryLookup:
             DictionaryEntry(
                 term=row["term"],
                 reading=row["reading"],
-                gloss_fr=row["gloss_fr"],
+                gloss=row["gloss"],
             )
             for row in rows
         ]
-

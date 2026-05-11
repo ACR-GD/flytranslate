@@ -1,4 +1,4 @@
-# FlyTranslate Lite : lecture OCR + traduction en ligne uniquement (app_lite.py).
+# FlyTranslate Lite: OCR + online translation only (app_lite.py).
 mss
 Pillow
 ocrmac

@@ -23,8 +23,8 @@ def has_meaningful_japanese(text: str, min_chars: int = 2) -> bool:
 
 def extract_japanese_segments(text: str) -> str:
     """
-    Elimine les mots/blocs sans aucun caractere japonais (ex. BIWEEKLY, 290yen en ASCII).
-    Conserve espaces entre morceaux utiles.
+    Drop words/chunks with no Japanese characters (e.g. BIWEEKLY, 290yen in ASCII).
+    Keep spaces between useful chunks.
     """
     if not text:
         return ""
@@ -41,9 +41,9 @@ def extract_japanese_segments(text: str) -> str:
 
 def canonicalize_japanese_text(text: str) -> str:
     """
-    Forme canonique pour comparer les frames OCR:
-    - supprime espaces et ponctuation decorative
-    - garde seulement l'information utile pour detecter un vrai changement de dialogue
+    Canonical form to compare OCR frames:
+    - strip whitespace and decorative punctuation
+    - keep only information needed to detect a real dialogue change
     """
     if not text:
         return ""

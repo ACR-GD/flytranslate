@@ -22,7 +22,7 @@ from translate_service import TranslateService
 
 @dataclass
 class PipelineState:
-    """Apres traduction: verrou sur le JP (canonique + surface OCR envoyee au MT)."""
+    """After translation: lock on JP (canonical + OCR surface sent to MT)."""
     locked_source_canonical: str = ""
     locked_jp_surface: str = ""
     candidate_canonical: str = ""
@@ -31,11 +31,11 @@ class PipelineState:
     last_raw_text: str = ""
     empty_ocr_count: int = 0
     last_status: str = ""
-    """Contenu dernier envoye a l'overlay (eviter set_text repetitifs)."""
+    """Last content sent to the overlay (avoid redundant set_text)."""
     last_rendered: str = ""
-    """Frames consecutives sans texte japonais utile (pour lever le verrou)."""
+    """Consecutive frames without useful Japanese (to release the lock)."""
     no_japanese_streak: int = 0
-    """Timestamp monotonic du dernier allongement du candidat courant."""
+    """Monotonic timestamp of the last time the current candidate text grew."""
     candidate_last_growth_ts: float = 0.0
     """Consecutive grabs that look like macOS privacy blackout (flat black)."""
     privacy_black_streak: int = 0
@@ -43,11 +43,10 @@ class PipelineState:
 
 class TranslationPipeline:
     """
-    Regle utilisateur:
-    - Tant que le japonais est la meme ligne (au sens OCR), ne rien refaire:
-      pas de MT, pas de rafraichissement overlay.
-    - Une nouvelle traduction seulement quand le japonais change (plus stable_frames).
-    - Optionnel: apres N frames sans texte japonais, lever le verrou (boite vide).
+    User-facing rules:
+    - While OCR reads the same dialogue line, do nothing: no MT, no overlay refresh.
+    - New translation only when Japanese changes (after stable_frames).
+    - Optional: after N frames with no Japanese text, release the lock (empty box).
     """
 
     def __init__(
@@ -147,7 +146,7 @@ class TranslationPipeline:
 
                 self.state.no_japanese_streak = 0
 
-                # Verrou engage: zero MT, zero set_text tant que c'est encore cette replique.
+                # Lock active: no MT, no set_text while OCR still matches this line.
                 if self.state.locked_source_canonical and self._is_same_committed_line(
                     canonical,
                     self.state.locked_source_canonical,
@@ -158,7 +157,7 @@ class TranslationPipeline:
                     time.sleep(self.poll_interval_seconds)
                     continue
 
-                # Japonais different du verrou: accumuler stabilit OCR avant MT.
+                # Japanese differs from lock: accumulate OCR stability before MT.
                 self._update_candidate(canonical, japanese_text)
                 if self.state.candidate_count < self.stable_frames_required:
                     time.sleep(self.poll_interval_seconds)
@@ -167,7 +166,7 @@ class TranslationPipeline:
                     time.sleep(self.poll_interval_seconds)
                     continue
 
-                # Encore une fois: si pendant la stabilit on est revenu a la meme ligne que le verrou
+                # During stability, OCR may snap back to the same locked line.
                 if self.state.locked_source_canonical and self._is_same_committed_line(
                     self.state.candidate_canonical,
                     self.state.locked_source_canonical,
@@ -228,7 +227,7 @@ class TranslationPipeline:
             self.state.last_status = ""
 
     def _render_translation(self, text: str) -> str:
-        # Securite: ne jamais relancer le MT sur la meme replique (bruit OCR).
+        # Safety: never re-run MT for the same line (OCR noise).
         if self.state.locked_jp_surface and self.state.last_rendered:
             canon = canonicalize_japanese_text(text)
             if self._is_same_committed_line(
@@ -284,7 +283,7 @@ class TranslationPipeline:
                 lines.extend(["", "Dictionary:"])
                 for idx, entry in enumerate(entries, start=1):
                     reading = f" [{entry.reading}]" if entry.reading else ""
-                    lines.append(f"{idx}. {entry.term}{reading} -> {entry.gloss_fr}")
+                    lines.append(f"{idx}. {entry.term}{reading} -> {entry.gloss}")
 
         rendered = "\n".join(lines)
         self._put_cached(text, rendered)
@@ -292,8 +291,7 @@ class TranslationPipeline:
 
     def _update_candidate(self, canonical: str, text: str) -> None:
         if self._is_same_candidate(canonical):
-            # Important pour les dialogues qui se revelent progressivement:
-            # conserver la version la plus complete avant de lancer le MT.
+            # Progressive JRPG text: keep the most complete surface before MT.
             if self._is_better_candidate_surface(
                 canonical,
                 text,
@@ -407,12 +405,11 @@ class TranslationPipeline:
         lock_surface: str,
     ) -> bool:
         """
-        Tres tolere apres une traduction validee: le bruit OCR ne doit plus relancer le MT.
+        Very tolerant after a committed translation: OCR noise must not re-trigger MT.
         """
         if not lock_canon:
             return False
-        # Garde-fou: si la nouvelle OCR ressemble a une vraie nouvelle replique,
-        # ne pas la confondre avec la replique verrouillee.
+        # Guard: if OCR looks like a genuinely new line, do not treat it as the locked line.
         if self._looks_like_new_dialogue(cur_canon, lock_canon):
             return False
         if self._is_same_locked_relax(cur_canon, lock_canon):
@@ -451,9 +448,9 @@ class TranslationPipeline:
     @staticmethod
     def _looks_like_new_dialogue(cur: str, lock: str) -> bool:
         """
-        Heuristique anti-faux-positif:
-        si la similarite est moyenne/faible et qu'il n'y a pas de relation
-        de prefixe/sous-chaine claire, considerer cela comme une nouvelle replique.
+        Anti false-positive heuristic:
+        if similarity is middling/low and there is no clear prefix/substring relation,
+        treat it as a new dialogue line.
         """
         if not cur or not lock:
             return False
@@ -470,10 +467,10 @@ class TranslationPipeline:
     @staticmethod
     def _is_same_dialogue(a: str, b: str) -> bool:
         """
-        Meme ligne de dialogue meme si:
-        - identiques
-        - tapement JRPG (plus court est prefixe du plus long en canonique)
-        - petite variation OCR (ratio eleve ou sous-chaine proche).
+        Same dialogue line even when:
+        - identical strings
+        - JRPG typewriter growth (shorter is a prefix of longer in canonical form)
+        - small OCR drift (high ratio or close substring).
         """
         if not a or not b:
             return False
@@ -481,7 +478,7 @@ class TranslationPipeline:
             return True
         shorter, longer = (a, b) if len(a) <= len(b) else (b, a)
         if longer.startswith(shorter) and shorter:
-            # JRPG ligne qui s'allonge sans casser la continuite OCR
+            # JRPG line grows without breaking OCR continuity
             grown = len(longer) - len(shorter)
             if grown == 0:
                 return True
@@ -502,7 +499,7 @@ class TranslationPipeline:
         old_text: str,
     ) -> bool:
         """
-        Decide si `new_*` represente une version plus complete du meme dialogue.
+        Whether `new_*` is a more complete version of the same dialogue.
         """
         if not old_text:
             return True
@@ -511,19 +508,19 @@ class TranslationPipeline:
         if new_text == old_text:
             return False
 
-        # Priorite au canonique le plus riche (plus de contenu japonais utile).
+        # Prefer richer canonical text (more useful Japanese content).
         if len(new_canon) > len(old_canon):
             return True
         if len(new_canon) < len(old_canon):
             return False
 
-        # A canonique egal, preferer la surface OCR la plus informative.
+        # If canonical length ties, prefer the more informative OCR surface.
         if len(new_text) > len(old_text):
             return True
         if len(new_text) < len(old_text):
             return False
 
-        # Dernier recours: moins de repetition suspecte = meilleur OCR.
+        # Last tie-break: fewer suspicious JP:/EN:/FR: repeats = cleaner OCR.
         old_repeat = len(
             re.findall(r"(JP\s*:|EN\s*:|FR\s*:)", old_text, flags=re.IGNORECASE)
         )

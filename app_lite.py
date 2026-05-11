@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 """
-Point d'entree leger (sans PyTorch/transformers).
-Traduction uniquement en ligne via deep-translator (~FR reseau).
+Lite entry point (no CTranslate2 offline stack).
 
-Usage developpement: python app_lite.py
-Build: voir build_macos_app.sh -> FlyTranslateLite.app
+Online-only translation via deep-translator.
+
+Dev: python app_lite.py
+Build: see build_macos_app.sh -> FlyTranslateLite.app
 """
 
 import sys

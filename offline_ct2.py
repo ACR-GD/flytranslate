@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 """
-Traduction hors ligne via CTranslate2 (pas de PyTorch).
+Offline translation via CTranslate2 (no PyTorch).
 
-Le dossier doit contenir model.bin (conversion HF → CT2). Le tokenizer est préféré
-dans ce même dossier (tokenizer.json, copié par ct2-transformers-converter) ;
-sinon téléchargement du seul tokenizer.json depuis le Hub (Hugging Face).
+The folder must contain model.bin (HF -> CT2 conversion). Prefer tokenizer.json in the
+same directory (often copied by ct2-transformers-converter); otherwise the tokenizer is
+downloaded from the Hugging Face Hub.
 
   pip install ctranslate2 tokenizers huggingface_hub
   ct2-transformers-converter --model Helsinki-NLP/opus-mt-ja-en \\
@@ -27,7 +27,7 @@ def ct2_model_dir_looks_valid(model_dir: Path) -> bool:
 
 
 class OfflineCt2Translator:
-    """Inférence CT2 + tokenizer Hugging Face au format tokenizers (sans PyTorch)."""
+    """CT2 inference + Hugging Face tokenizer in tokenizers format (no PyTorch)."""
 
     def __init__(
         self,
@@ -77,7 +77,7 @@ class OfflineCt2Translator:
         try:
             from tokenizers import Tokenizer
         except Exception as exc:
-            return None, f"tokenizers non disponible: {exc}"
+            return None, f"tokenizers not available: {exc}"
 
         local = self.model_dir / "tokenizer.json"
         if local.is_file():
@@ -88,14 +88,14 @@ class OfflineCt2Translator:
 
         if self.hf_local_files_only:
             return None, (
-                f"Pas de tokenizer.json dans {self.model_dir} "
-                "et offline_hf_local_files_only=True"
+                f"No tokenizer.json in {self.model_dir} "
+                "and offline_hf_local_files_only=True"
             )
 
         try:
             from huggingface_hub import hf_hub_download
         except Exception as exc:
-            return None, f"huggingface_hub non disponible: {exc}"
+            return None, f"huggingface_hub not available: {exc}"
 
         try:
             path = hf_hub_download(
@@ -105,7 +105,7 @@ class OfflineCt2Translator:
             )
             return Tokenizer.from_file(path), None
         except Exception as exc:
-            return None, f"téléchargement tokenizer Hub: {exc}"
+            return None, f"Hub tokenizer download failed: {exc}"
 
     def _pick_device_and_compute(self) -> tuple[str, str]:
         import ctranslate2
@@ -131,13 +131,13 @@ class OfflineCt2Translator:
             import ctranslate2
         except Exception as exc:
             with self._lock:
-                self._load_error = f"ctranslate2 manquant: {exc}"
+                self._load_error = f"ctranslate2 missing: {exc}"
             return
 
         if not ct2_model_dir_looks_valid(self.model_dir):
             with self._lock:
                 self._load_error = (
-                    f"Dossier CTranslate2 invalide (model.bin absent): {self.model_dir}"
+                    f"Invalid CTranslate2 folder (missing model.bin): {self.model_dir}"
                 )
             return
 
@@ -149,12 +149,12 @@ class OfflineCt2Translator:
 
             tok, terr = self._load_hf_tokenizer()
             if terr or tok is None:
-                self._load_error = terr or "tokenizer indisponible"
-                self._emit(f"Erreur tokenizer hors ligne:\n{self._load_error}")
+                self._load_error = terr or "tokenizer unavailable"
+                self._emit(f"Offline tokenizer error:\n{self._load_error}")
                 return
 
             self._emit(
-                "Chargement modèle CTranslate2 (hors ligne, pas PyTorch)…\n"
+                "Loading CTranslate2 offline model (no PyTorch)...\n"
                 f"{self.model_dir}"
             )
             try:
@@ -171,10 +171,10 @@ class OfflineCt2Translator:
                 self._tokenizer = tok
                 self._tokenizer.enable_truncation(max_length=self.max_input_tokens)
             except Exception as exc:
-                self._load_error = f"Échec chargement CT2: {exc}"
+                self._load_error = f"CT2 load failed: {exc}"
                 self._translator = None
                 self._tokenizer = None
-                self._emit(f"Erreur CT2:\n{self._load_error}")
+                self._emit(f"CT2 error:\n{self._load_error}")
 
     def maybe_unload(self) -> None:
         if self._translator is None:
@@ -206,7 +206,7 @@ class OfflineCt2Translator:
         if self._load_error:
             return None, self._load_error
         if self._tokenizer is None or self._translator is None:
-            return None, "CTranslate2 non initialisé"
+            return None, "CTranslate2 not initialized"
 
         try:
             enc = self._tokenizer.encode(text)
@@ -214,11 +214,11 @@ class OfflineCt2Translator:
 
             results = self._translator.translate_batch([source_tokens])
             if not results:
-                return None, "résultat CT2 vide"
+                return None, "empty CT2 result"
             tr = results[0]
             hyps = getattr(tr, "hypotheses", None)
             if not hyps:
-                return None, "pas d’hypothèse"
+                return None, "no hypothesis"
             target_tokens = hyps[0]
             out = self._decode_target_tokens(target_tokens)
         except Exception as exc:
