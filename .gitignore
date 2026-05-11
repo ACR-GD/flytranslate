@@ -1,0 +1,66 @@
+# Référence locale (clone Android), non nécessaire au dépôt
+_playtranslate_upstream/
+
+# Environnements Python
+.venv/
+.venv-lite/
+venv/
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+.pycache/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+dist-packages/
+pip-wheel-metadata/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+*.cover
+.hypothesis/
+
+# PyInstaller
+build/
+dist/
+*.spec.bak
+
+# Modèles CTranslate2 / poids (générés localement, volumineux)
+models/*
+!models/.gitkeep
+
+# Bases et données lourdes (générées ou téléchargées par l’utilisateur)
+db/*.db
+db/*.sqlite
+!db/.gitkeep
+data/*.xml
+data/*.gz
+JMdict*.gz
+JMdict*.xml
+
+# Fichiers utilisateur / machine
+capture_region.json
+*.log
+
+# Caches Hugging Face / téléchargements (optionnel si présent à la racine du projet)
+.cache/
+
+# IDE & OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Cursor / outils locaux
+.cursor/

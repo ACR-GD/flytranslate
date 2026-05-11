@@ -1,0 +1,11 @@
+mss
+Pillow
+ocrmac
+PyQt6
+fugashi
+unidic-lite
+pyinstaller
+deep-translator
+ctranslate2
+tokenizers
+huggingface_hub

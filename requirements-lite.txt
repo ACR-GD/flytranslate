@@ -1,0 +1,9 @@
+# FlyTranslate Lite : lecture OCR + traduction en ligne uniquement (app_lite.py).
+mss
+Pillow
+ocrmac
+PyQt6
+fugashi
+unidic-lite
+pyinstaller
+deep-translator
